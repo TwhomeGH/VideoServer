@@ -27,8 +27,8 @@ git worktree add -b tutorial/01-copy-id ../my-project-old 3b9e35b^
 # 分離 HEAD，只讀或暫時實驗（不要直接在 detached HEAD 上長期開發）
 git worktree add --detach ../my-project-old c2a03ad
 
-# 移除 worktree；先確認沒有未提交的重要變更
-git worktree remove ../my-project-old
+# 清理 worktree：不要直接 remove；先看下方「清理：回收站優先」
+# git worktree remove 是直接刪除，不進回收站
 
 # 手動刪除目錄後，清掉 Git 的中繼資料
 git worktree prune
@@ -70,14 +70,79 @@ DVN_ADMIN_PASSWORD=tutorial-password-123 npm run dev
 - 手動刪掉 worktree 目錄不會自動清 Git 中繼資料，要跑 `git worktree prune`。
 - worktree 內的 commit 仍在同一個 repo；完成後可用一般 `git push`，不要以為它是另一個 clone。
 
-## 清理
+## 清理：回收站優先
 
-```sh
-# 先回到原本的專案根目錄（不是 tutorial worktree）
+**預設把整個 worktree 目錄送系統回收站，再清 Git metadata。** `git worktree remove` 是直接刪除，不進回收站，沒有 undo。
+
+### 清理前
+
+```powershell
+# 回到主 repo，不是 tutorial worktree
 cd <你的 VideoServer 專案路徑>
-git worktree remove ../VideoServer-tutorial-01
-git branch -D tutorial/01-copy-id   # 只有確定不要保留分支時才刪
-git worktree prune
+
+git worktree list
+git -C ../VideoServer-tutorial-01 status --short
+git -C ../VideoServer-tutorial-01 log --oneline main..HEAD
 ```
+
+先停止會占用檔案的程式：`npm run dev`、Vite、Docker Compose、VS Code 檔案監看。
+
+### 建議流程
+
+1. 確認沒有要保留的未提交內容；必要時先 commit 或 `git diff > patch`。
+2. 用系統回收站移動整個 worktree 目錄：
+   - Windows：檔案總管一般 Delete；不要 Shift+Delete。
+   - macOS：Finder「移到垃圾桶」。
+   - Linux：`gio trash ../VideoServer-tutorial-01` 或桌面垃圾桶。
+3. 目錄消失後清 metadata：
+
+```powershell
+git worktree prune
+git worktree list
+```
+
+4. 分支不會自動刪除。確認已合併後才刪：
+
+```powershell
+git branch -d tutorial/01-copy-id
+```
+
+未合併但確定不要時才用 `git branch -D`；先確認 `git log main..tutorial/01-copy-id` 與 `git reflog`。
+
+### 什麼可以送回收站、什麼可直接清
+
+| 目標 | 處理 |
+| --- | --- |
+| 整個 worktree 目錄 | **回收站** |
+| source、未提交、untracked 變更 | **回收站** |
+| 用途不確定的日誌／暫存檔 | **回收站** |
+| `web/admin/node_modules/`、建置產物 | 可直接清，可重建 |
+| `local/development` 內的執行時資料 | 先確認內容；不確定就回收 |
+| Git 分支 | 不是檔案；合併後才 `git branch -d` |
+
+不要把整個 worktree 當成「可重建產物」直接 `rm -rf`。
+
+### `git worktree remove` 的行為
+
+| 行為 | 注意 |
+| --- | --- |
+| 直接刪除 | **不進回收站，沒有 undo** |
+| dirty worktree | 有 modified／untracked 時拒絕 |
+| `--force` | 連未提交內容一起刪，不可回收 |
+| 分支 | 不會刪除，需另外處理 |
+| 目錄已不存在 | 用 `git worktree prune` 清 metadata |
+
+只有「內容已確認不需要、也不需要可還原」時才用 `git worktree remove --force`；教學與日常開發請走回收站流程。
+
+### 剛 checkout 也可能顯示 modified
+
+Windows 的 CRLF／BOM 可能讓新 worktree 出現只差行尾的 modified。先確認：
+
+```powershell
+git -C ../VideoServer-tutorial-01 diff --ignore-space-at-eol --stat
+git -C ../VideoServer-tutorial-01 diff --numstat
+```
+
+不要因為看到 `M` 就直接 `--force`。
 
 **不要用 `git reset --hard` 清掉目前工作區**；worktree 的目的就是避免這種操作。
