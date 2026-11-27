@@ -90,7 +90,7 @@ npm run worktree:cleanup -- --path ../VideoServer-tutorial-01
 npm run worktree:cleanup -- --path ../VideoServer-tutorial-01 --discard-changes
 ```
 
-`--discard-changes` 仍送回收站，不是永久刪除。helper 會拒絕主 worktree、列出變更、確認已註冊，並在回收後執行 `git worktree prune`；分支不會自動刪除。
+`--discard-changes` 仍送回收站，不是永久刪除。helper 會拒絕主 worktree、列出變更、確認已註冊，並在回收後執行 `git worktree prune`；分支不會自動刪除。若需要保留「從回收站還原後仍能被 Git 認得」的能力，先不要用 helper 自動 prune，改用下方手動流程並暫緩 prune。
 
 ### 清理前
 
@@ -139,6 +139,23 @@ git branch -d tutorial/01-copy-id
 | Git 分支 | 不是檔案；合併後才 `git branch -d` |
 
 不要把整個 worktree 當成「可重建產物」直接 `rm -rf`。
+
+### `git worktree prune` 會切斷 Git 連結
+
+`git worktree prune` 不是刪檔案，也不是刪分支；它移除的是 `.git/worktrees/<name>` 這個**指向已不存在目錄**的 Git 管理記錄。
+
+```powershell
+git worktree list          # 可能顯示 prunable
+git worktree prune -n -v   # 只預覽，不移除
+git worktree prune -v      # 真正移除 stale metadata
+```
+
+| 情況 | 正確處理 |
+| --- | --- |
+| worktree 被移到新路徑，目錄還在 | 用 `git worktree repair` 修正路徑；**不要 prune** |
+| worktree 目錄已刪除／已送回收站 | 確認不再需要 Git worktree 還原後，再 prune |
+
+> **回收站保留的是檔案；prune 會讓 Git 不再認得那個 worktree。** 已 prune 後再從回收站還原到同一路徑，`git status` 會顯示 `not a git repository`；即使跑 `git worktree repair` 也無法重建已移除的管理記錄。此時只能重新 `git worktree add`，或把還原的檔案當一般檔案搬回。若還想保留直接繼續使用同一個 worktree 的能力，先不要 prune。
 
 ### `git worktree remove` 的行為
 
