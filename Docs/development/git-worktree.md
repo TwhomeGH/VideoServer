@@ -157,6 +157,20 @@ git worktree prune -v      # 真正移除 stale metadata
 
 > **回收站保留的是檔案；prune 會讓 Git 不再認得那個 worktree。** 已 prune 後再從回收站還原到同一路徑，`git status` 會顯示 `not a git repository`；即使跑 `git worktree repair` 也無法重建已移除的管理記錄。此時只能重新 `git worktree add`，或把還原的檔案當一般檔案搬回。若還想保留直接繼續使用同一個 worktree 的能力，先不要 prune。
 
+### 移動 worktree：用 `repair`，不要 `prune`
+
+目錄還在、只是換路徑時：
+
+```powershell
+# 在主 repo 執行；參數是 worktree 的新路徑
+git worktree repair ../VideoServer-tutorial-01-new
+
+git worktree list
+git -C ../VideoServer-tutorial-01-new status --short
+```
+
+`repair` 可能印出 `gitdir incorrect`，但 exit code 0 代表已修正；用 `git worktree list` 與 `status` 驗證。
+
 ### `git worktree remove` 的行為
 
 | 行為 | 注意 |
@@ -179,5 +193,19 @@ git -C ../VideoServer-tutorial-01 diff --numstat
 ```
 
 不要因為看到 `M` 就直接 `--force`。
+
+## 查證來源
+
+教程只給最短操作路徑；行為有疑問時查 Git 本身：
+
+```powershell
+git worktree -h
+git help worktree
+git worktree repair -h
+```
+
+官方文件：[git-worktree](https://git-scm.com/docs/git-worktree)。
+
+Git for Windows 的本機 HTML 文件通常在 `%ProgramFiles%\Git\mingw64\share\doc\git-doc\git-worktree.html`；請用 `$env:ProgramFiles` 取得實際路徑。Linux／macOS 可用 `man git-worktree`。
 
 **不要用 `git reset --hard` 清掉目前工作區**；worktree 的目的就是避免這種操作。
