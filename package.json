@@ -11,6 +11,7 @@
     "test:images": "node test/integration/images.mjs",
     "test:deployment": "node scripts/run-deployment-test.mjs",
     "test:cleanup": "node scripts/cleanup-deployment-tests.mjs",
+    "worktree:cleanup": "node scripts/remove-worktree.mjs",
     "lang:build": "npm --prefix web/admin run lang:build",
     "lang:check": "npm --prefix web/admin run lang:check",
     "setup:dev": "node scripts/setup.mjs development",

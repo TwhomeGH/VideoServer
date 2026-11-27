@@ -37,18 +37,17 @@ DVN_ADMIN_PASSWORD=tutorial-password-123 npm run dev
 - baseline 是 `c2a03ad`（= `3b9e35b^`），不含複製 ID 功能。
 - 這個 baseline 還沒有 `[dev] 管理密碼`；用上面的 `DVN_ADMIN_PASSWORD` 登入。
 - 練習期間只改 worktree，不影響你原本的專案目錄。
-- 完成後先離開 tutorial worktree；確認沒有未提交內容，再依照 [worktree 清理](../git-worktree.md#清理回收站優先) 把整個目錄送回收站，不要直接 `git worktree remove --force`：
+- 完成後先離開 tutorial worktree；確認沒有未提交內容，再用 repo 的 helper 把整個目錄送回收站，不要直接 `git worktree remove --force`：
 
 ```powershell
 # 換成你的 VideoServer 專案路徑
 cd <你的 VideoServer 路徑>
-git -C ../VideoServer-tutorial-01 status --short
-# 停止 npm run dev／Docker 後，用檔案總管或系統垃圾桶移動目錄
-git worktree prune
+npm run worktree:cleanup -- --path ../VideoServer-tutorial-01 --dry-run
+npm run worktree:cleanup -- --path ../VideoServer-tutorial-01
 git branch -d tutorial/01-copy-id   # 已合併才刪
 ```
 
-`git worktree remove` 是直接刪除、不進回收站；完整說明與 dirty worktree 注意事項見 [`git-worktree.md`](../git-worktree.md#清理回收站優先)。
+helper 仍會把目錄送系統回收站；有未提交內容時需明確加 `--discard-changes`。`git worktree remove` 是直接刪除、不進回收站；完整說明見 [`git-worktree.md`](../git-worktree.md#清理回收站優先)。
 若找不到 commit，先 `git log --oneline` 找到 `c2a03ad`。
 **不要用 `git reset --hard` 清掉目前工作區。**
 

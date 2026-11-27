@@ -74,6 +74,24 @@ DVN_ADMIN_PASSWORD=tutorial-password-123 npm run dev
 
 **預設把整個 worktree 目錄送系統回收站，再清 Git metadata。** `git worktree remove` 是直接刪除，不進回收站，沒有 undo。
 
+此 repo 提供 Node helper（使用既有 `trash` 依賴，跨 Windows／macOS／Linux）；第一次使用先在專案根目錄執行 `npm ci`。
+
+```powershell
+# 預覽
+npm run worktree:cleanup -- --path ../VideoServer-tutorial-01 --dry-run
+
+# 實際送回收站
+npm run worktree:cleanup -- --path ../VideoServer-tutorial-01
+```
+
+有未提交變更但確定不要時：
+
+```powershell
+npm run worktree:cleanup -- --path ../VideoServer-tutorial-01 --discard-changes
+```
+
+`--discard-changes` 仍送回收站，不是永久刪除。helper 會拒絕主 worktree、列出變更、確認已註冊，並在回收後執行 `git worktree prune`；分支不會自動刪除。
+
 ### 清理前
 
 ```powershell
@@ -90,7 +108,7 @@ git -C ../VideoServer-tutorial-01 log --oneline main..HEAD
 ### 建議流程
 
 1. 確認沒有要保留的未提交內容；必要時先 commit 或 `git diff > patch`。
-2. 用系統回收站移動整個 worktree 目錄：
+2. 優先用 helper；若 helper 不可用，再用系統回收站移動整個 worktree 目錄：
    - Windows：檔案總管一般 Delete；不要 Shift+Delete。
    - macOS：Finder「移到垃圾桶」。
    - Linux：`gio trash ../VideoServer-tutorial-01` 或桌面垃圾桶。
